@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Hill Cipher Studio – Enkripsi & Dekripsi</title>
+<meta name="description" content="Aplikasi enkripsi dan dekripsi teks dengan metode Hill Cipher: kunci 2x2 atau 3x3, visualisasi perkalian matriks per blok, verifikasi otomatis, dan riwayat.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1a4a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">
+    <div class="bl"><span class="logo"><i></i><i></i><i></i><i></i></span><h1>Hill Cipher Studio</h1></div>
+    <button class="ghost" id="theme" type="button">Mode gelap</button>
+  </div>
+  <p class="lead">Sandikan teks dengan perkalian matriks. Lihat setiap blok dihitung langkah demi langkah, lalu buktikan hasilnya bisa dikembalikan.</p>
+  <nav class="tabs" role="tablist" aria-label="Menu">
+    <button type="button" role="tab" id="t-calc" aria-selected="true">Kalkulator</button>
+    <button type="button" role="tab" id="t-how" aria-selected="false">Cara kerja</button>
+    <button type="button" role="tab" id="t-hist" aria-selected="false">Riwayat</button>
+  </nav>
+</div></header>
+
+<main>
+<section id="calc">
+  <div class="layout">
+    <div class="panel">
+      <h2>Matriks kunci</h2>
+      <div class="seg" role="group" aria-label="Ukuran matriks">
+        <button type="button" id="s2" aria-pressed="true">2 × 2</button>
+        <button type="button" id="s3" aria-pressed="false">3 × 3</button>
+      </div>
+      <div class="mx" id="grid"></div>
+      <label for="word">Kunci sebagai kata (A=0 … Z=25)</label>
+      <input id="word" class="txt" autocomplete="off" spellcheck="false">
+      <div class="row"><button class="btn" id="rand" type="button">Kunci acak yang valid</button></div>
+      <div class="status" id="status"></div>
+      <div id="inv"></div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="seg" role="group" aria-label="Mode">
+          <button type="button" id="mEnc" aria-pressed="true">Enkripsi</button>
+          <button type="button" id="mDec" aria-pressed="false">Dekripsi</button>
+        </div>
+        <label for="inp" id="inLbl">Plaintext (teks asli)</label>
+        <textarea id="inp" class="txt" rows="4" spellcheck="false">HELLO WORLD</textarea>
+        <div class="row opts">
+          <label class="chk"><input type="checkbox" id="group"> Pisahkan hasil per blok</label>
+          <label class="chk">Huruf padding
+            <select id="pad" class="txt sm"><option>X</option><option>Z</option><option>Q</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn main" id="go" type="button">Enkripsi sekarang</button>
+          <button class="btn" id="reset" type="button">Atur ulang</button>
+        </div>
+        <p class="err" id="err" role="alert"></p>
+      </div>
+
+      <div class="panel" id="out" hidden>
+        <h2 id="outTitle">Ciphertext</h2>
+        <div class="result" id="outText" aria-live="polite"></div>
+        <p><span class="badge" id="verify"></span></p>
+        <p class="note" id="padNote"></p>
+        <div class="row">
+          <button class="btn" id="copy" type="button">Salin</button>
+          <button class="btn" id="dl" type="button">Unduh .txt</button>
+          <button class="btn" id="swap" type="button">Balik prosesnya</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="viz" hidden>
+    <h2>Visualisasi perkalian matriks</h2>
+    <div class="row stepper">
+      <button class="btn" id="prev" type="button">Blok sebelumnya</button>
+      <b id="stepLbl"></b>
+      <button class="btn" id="next" type="button">Blok berikutnya</button>
+    </div>
+    <div id="vizBody" class="scroll"></div>
+    <details>
+      <summary>Tabel semua blok</summary>
+      <div class="scroll"><table><thead><tr><th>No</th><th>Blok</th><th>Angka</th><th>Perhitungan</th><th>Hasil</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </details>
+  </div>
+</section>
+
+<section id="how" hidden>
+  <div class="panel prose">
+    <h2>Apa itu Hill Cipher?</h2>
+    <p>Hill Cipher ditemukan Lester S. Hill pada 1929. Teks dipotong menjadi blok berisi <i>n</i> huruf, lalu setiap blok dikalikan dengan matriks kunci <i>n × n</i>. Karena satu blok memengaruhi beberapa huruf sekaligus, pola frekuensi huruf lebih sulit dibaca dibanding sandi substitusi biasa.</p>
+    <h2>Langkah enkripsi</h2>
+    <ol>
+      <li>Ubah huruf menjadi angka: A=0, B=1, … Z=25.</li>
+      <li>Bagi teks menjadi blok <i>n</i> huruf. Jika kurang, tambahkan huruf padding (misalnya X).</li>
+      <li>Hitung <code>C = K · P mod 26</code> untuk setiap blok.</li>
+      <li>Ubah angka hasil kembali menjadi huruf.</li>
+    </ol>
+    <h2>Syarat kunci</h2>
+    <p>Dekripsi memerlukan invers matriks: <code>P = K⁻¹ · C mod 26</code>. Invers hanya ada jika FPB(det K, 26) = 1, artinya determinan tidak boleh genap dan tidak boleh kelipatan 13.</p>
+    <h2>Contoh</h2>
+    <p>Kunci <code>K = [[3, 3], [2, 5]]</code>, det = 9, FPB(9, 26) = 1, sehingga kunci valid.</p>
+    <p>Plaintext <code>HELP</code> dibagi menjadi <code>HE</code> dan <code>LP</code>:</p>
+    <ul>
+      <li>HE = [7, 4] → [3·7 + 3·4, 2·7 + 5·4] = [33, 34] ≡ [7, 8] = <b>HI</b></li>
+      <li>LP = [11, 15] → [3·11 + 3·15, 2·11 + 5·15] = [78, 97] ≡ [0, 19] = <b>AT</b></li>
+    </ul>
+    <p>Ciphertext: <code>HIAT</code>. Invers kunci: <code>K⁻¹ = [[15, 17], [20, 9]]</code>. Contoh dekripsi HI: [15·7 + 17·8, 20·7 + 9·8] = [241, 212] ≡ [7, 4] = HE.</p>
+    <h2>Kelemahan</h2>
+    <p>Hill Cipher bersifat linear, jadi rentan terhadap serangan known-plaintext: jika penyerang tahu cukup banyak pasangan plaintext dan ciphertext, matriks kunci bisa dihitung. Karena itu metode ini bagus untuk belajar, bukan untuk melindungi data sungguhan.</p>
+    <div class="row"><button class="btn main" id="try" type="button">Coba contoh ini di kalkulator</button></div>
+  </div>
+</section>
+
+<section id="hist" hidden>
+  <div class="panel">
+    <div class="row between"><h2>Riwayat proses</h2><button class="btn" id="clearHist" type="button">Hapus riwayat</button></div>
+    <ul class="hlist" id="hlist"></ul>
+  </div>
+</section>
+</main>
+<footer class="foot">Hill Cipher Studio · HTML, CSS, dan JavaScript murni · Riwayat tersimpan hanya di browser Anda</footer>
+<script src="script.js"></script>
+</body>
+</html>
